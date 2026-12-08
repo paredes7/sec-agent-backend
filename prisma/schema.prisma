@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Scan {
+  id                 String    @id @default(uuid())
+  engineScanId       String    @unique @map("engine_scan_id")
+  apiTitle           String    @default("Untitled API") @map("api_title")
+  targetUrl          String?   @map("target_url")
+  sourceFormat       String    @map("source_format")
+  status             String    @default("PENDING")
+  progressPercentage Int       @default(0) @map("progress_percentage")
+  currentEndpoint    String?   @map("current_endpoint")
+  endpointsTotal     Int       @default(0) @map("endpoints_total")
+  endpointsCompleted Int       @default(0) @map("endpoints_completed")
+  totalProbesSent    Int       @default(0) @map("total_probes_sent")
+  detectedDbms       String?   @map("detected_dbms")
+  wafDetected        Boolean   @default(false) @map("waf_detected")
+  wafVendor          String?   @map("waf_vendor")
+  reasoningTrace     Json?     @map("reasoning_trace")
+  error              String?
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+  findings           Finding[]
+
+  @@map("scans")
+}
+
+model Finding {
+  id                String   @id @default(uuid())
+  scanId            String   @map("scan_id")
+  title             String
+  vulnerabilityType String   @map("vulnerability_type")
+  cweId             String   @map("cwe_id")
+  severity          String
+  cvssScore         Float    @map("cvss_score")
+  confidenceLevel   String   @map("confidence_level")
+  confidenceScore   Int      @map("confidence_score")
+  justification     String
+  operationKey      String   @map("operation_key")
+  path              String
+  method            String
+  parameterName     String   @map("parameter_name")
+  location          String
+  technique         String
+  payload           String
+  detectedDbms      String?  @map("detected_dbms")
+  statusCode        Int?     @map("status_code")
+  reproductionCurl  String   @default("") @map("reproduction_curl")
+  details           Json?
+  remediation       String
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  scan Scan @relation(fields: [scanId], references: [id], onDelete: Cascade)
+
+  @@index([scanId])
+  @@map("findings")
+}

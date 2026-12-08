@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <title>Sec-Agent · Consola de Auditoría DAST</title>
+  <style>
+    @layer reset, tokens, layout, components;
+
+    @layer reset {
+      html {
+        box-sizing: border-box;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        line-height: 1.5;
+      }
+      *, *::before, *::after {
+        box-sizing: inherit;
+      }
+      body {
+        margin: 0;
+      }
+      h1, h2, h3, p {
+        margin-block-start: 0;
+      }
+    }
+
+    @layer tokens {
+      :root {
+        --bg-canvas-light: #f4f6fb;
+        --bg-canvas-dark: #0b1120;
+        --bg-surface-light: #ffffff;
+        --bg-surface-dark: #111827;
+        --bg-elevated-light: #eef2f7;
+        --bg-elevated-dark: #1e293b;
+        --text-primary-light: #0f172a;
+        --text-primary-dark: #f1f5f9;
+        --text-muted-light: #475569;
+        --text-muted-dark: #94a3b8;
+        --border-light: #cbd5e1;
+        --border-dark: #334155;
+        --brand-light: #2563eb;
+        --brand-dark: #38bdf8;
+        --brand-contrast-light: #ffffff;
+        --brand-contrast-dark: #082f49;
+
+        --bg-canvas: var(--bg-canvas-dark);
+        --bg-surface: var(--bg-surface-dark);
+        --bg-elevated: var(--bg-elevated-dark);
+        --text-primary: var(--text-primary-dark);
+        --text-muted: var(--text-muted-dark);
+        --border: var(--border-dark);
+        --brand: var(--brand-dark);
+        --brand-contrast: var(--brand-contrast-dark);
+
+        @media (prefers-color-scheme: light) {
+          --bg-canvas: var(--bg-canvas-light);
+          --bg-surface: var(--bg-surface-light);
+          --bg-elevated: var(--bg-elevated-light);
+          --text-primary: var(--text-primary-light);
+          --text-muted: var(--text-muted-light);
+          --border: var(--border-light);
+          --brand: var(--brand-light);
+          --brand-contrast: var(--brand-contrast-light);
+        }
+
+        @supports (color: light-dark(white, black)) {
+          --bg-canvas: light-dark(var(--bg-canvas-light), var(--bg-canvas-dark));
+          --bg-surface: light-dark(var(--bg-surface-light), var(--bg-surface-dark));
+          --bg-elevated: light-dark(var(--bg-elevated-light), var(--bg-elevated-dark));
+          --text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
+          --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+          --border: light-dark(var(--border-light), var(--border-dark));
+          --brand: light-dark(var(--brand-light), var(--brand-dark));
+          --brand-contrast: light-dark(var(--brand-contrast-light), var(--brand-contrast-dark));
+        }
+
+        --ok: #10b981;
+        --warn: #f59e0b;
+        --danger: #ef4444;
+        --critical: #dc2626;
+        --radius: 12px;
+
+        color-scheme: dark light;
+        accent-color: var(--brand);
+      }
+    }
+
+    @layer layout {
+      body {
+        background-color: var(--bg-canvas);
+        color: var(--text-primary);
+        min-height: 100dvh;
+      }
+
+      header {
+        background-color: var(--bg-surface);
+        border-bottom: 1px solid var(--border);
+        padding: 1rem 1.5rem;
+      }
+
+      .header-inner, main {
+        max-width: 1280px;
+        margin-inline: auto;
+      }
+
+      .header-inner {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      main {
+        padding: 1.5rem;
+        display: grid;
+        grid-template-columns: minmax(320px, 380px) minmax(0, 1fr);
+        gap: 1.5rem;
+        align-items: start;
+      }
+
+      @media (max-width: 920px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .stack {
+        display: grid;
+        gap: 1.25rem;
+      }
+    }
+
+    @layer components {
+      h1 {
+        font-size: 1.3rem;
+        margin: 0;
+        letter-spacing: -0.02em;
+      }
+
+      h2 {
+        font-size: 1.05rem;
+        margin-block-end: 0.75rem;
+      }
+
+      .subtitle {
+        font-size: 0.875rem;
+        color: var(--text-muted);
+        margin: 0;
+      }
+
+      .header-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+      }
+
+      .card {
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1.25rem;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.25rem 0.65rem;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        border: 1px solid var(--border);
+        background-color: var(--bg-elevated);
+      }
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: var(--text-muted);
+      }
+      .dot.ok { background-color: var(--ok); }
+      .dot.warn { background-color: var(--warn); }
+      .dot.down { background-color: var(--danger); }
+
+      .field {
+        display: grid;
+        gap: 0.35rem;
+        margin-block-end: 0.9rem;
+      }
+
+      label {
+        font-size: 0.85rem;
+        font-weight: 600;
+      }
+
+      input[type="url"], input[type="file"] {
+        width: 100%;
+        padding: 0.55rem 0.7rem;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background-color: var(--bg-elevated);
+        color: var(--text-primary);
+        font: inherit;
+        font-size: 0.9rem;
+      }
+
+      .checks {
+        display: grid;
+        gap: 0.45rem;
+        margin-block: 0.75rem 1rem;
+      }
+
+      .check-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-weight: 400;
+        font-size: 0.88rem;
+      }
+
+      button, .link-btn {
+        font: inherit;
+        font-size: 0.88rem;
+        font-weight: 600;
+        border-radius: 8px;
+        padding: 0.55rem 0.95rem;
+        border: 1px solid var(--border);
+        background-color: var(--bg-elevated);
+        color: var(--text-primary);
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+      }
+
+      button.primary {
+        background-color: var(--brand);
+        color: var(--brand-contrast);
+        border-color: transparent;
+        width: 100%;
+      }
+
+      button.danger {
+        border-color: var(--danger);
+        color: var(--danger);
+      }
+
+      button:hover:not(:disabled), .link-btn:hover {
+        filter: brightness(1.08);
+      }
+
+      button:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+
+      .history-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: 0.55rem;
+        max-height: 420px;
+        overflow-y: auto;
+      }
+
+      .history-item {
+        width: 100%;
+        text-align: left;
+        justify-content: space-between;
+        padding: 0.7rem 0.8rem;
+        background-color: var(--bg-elevated);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        display: grid;
+        gap: 0.25rem;
+      }
+
+      .history-item[aria-current="true"] {
+        border-color: var(--brand);
+      }
+
+      .row-between {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+      }
+
+      .meta-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 0.75rem;
+        margin-block: 1rem;
+      }
+
+      .stat-box {
+        background-color: var(--bg-elevated);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 0.7rem 0.85rem;
+      }
+
+      .stat-label {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+      }
+
+      .stat-value {
+        font-size: 1.05rem;
+        font-weight: 700;
+      }
+
+      progress {
+        width: 100%;
+        height: 12px;
+        margin-block: 0.5rem;
+      }
+
+      .findings-grid {
+        display: grid;
+        gap: 0.9rem;
+      }
+
+      .finding-card {
+        background-color: var(--bg-elevated);
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--warn);
+        border-radius: 8px;
+        padding: 1rem;
+        display: grid;
+        gap: 0.6rem;
+      }
+
+      .finding-card[data-severity="CRITICAL"],
+      .finding-card[data-severity="HIGH"] {
+        border-left-color: var(--danger);
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 0.15rem 0.5rem;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        border: 1px solid var(--border);
+        background-color: var(--bg-surface);
+      }
+
+      pre {
+        margin: 0;
+        padding: 0.75rem;
+        border-radius: 8px;
+        background-color: var(--bg-canvas);
+        border: 1px solid var(--border);
+        overflow-x: auto;
+        font-size: 0.8rem;
+      }
+
+      .error-banner {
+        padding: 0.75rem;
+        border-radius: 8px;
+        border: 1px solid var(--danger);
+        color: var(--danger);
+        font-size: 0.88rem;
+      }
+
+      .empty-state {
+        color: var(--text-muted);
+        font-size: 0.92rem;
+        padding-block: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1>Sec-Agent · Gateway &amp; Persistencia</h1>
+        <p class="subtitle">NestJS + Prisma (Neon PostgreSQL) + sec-agent-engine (FastAPI)</p>
+      </div>
+      <div class="header-actions" aria-live="polite">
+        <span class="pill"><span id="dot-db" class="dot"></span><span id="label-db">Neon DB: verificando...</span></span>
+        <span class="pill"><span id="dot-engine" class="dot"></span><span id="label-engine">Motor Python: verificando...</span></span>
+        <a class="link-btn" href="/docs" target="_blank" rel="noopener">Swagger /docs</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="stack">
+      <section class="card" aria-labelledby="upload-title">
+        <h2 id="upload-title">Nueva Auditoría Context-Guided</h2>
+        <form id="scan-form">
+          <div class="field">
+            <label for="spec-file">Contrato OpenAPI o Markdown (.yaml, .json, .md)</label>
+            <input id="spec-file" name="file" type="file" accept=".yaml,.yml,.json,.md,.markdown" required>
+          </div>
+
+          <div class="field">
+            <label for="target-url">Target URL (opcional si el archivo ya la incluye)</label>
+            <input id="target-url" name="targetUrl" type="url" placeholder="https://demo.testfire.net" autocomplete="url">
+          </div>
+
+          <div class="checks">
+            <label class="check-item">
+              <input id="opt-heuristic" type="checkbox" checked>
+              Modo heurístico rápido (sin consumir cuota LLM)
+            </label>
+            <label class="check-item">
+              <input id="opt-timebased" type="checkbox">
+              Habilitar SQLi Time-Based Blind
+            </label>
+            <label class="check-item">
+              <input id="opt-playwright" type="checkbox">
+              Habilitar XSS DOM con Playwright
+            </label>
+          </div>
+
+          <button id="submit-btn" class="primary" type="submit">Lanzar Auditoría y Guardar en Neon</button>
+        </form>
+        <p id="form-error" class="error-banner" hidden></p>
+      </section>
+
+      <section class="card" aria-labelledby="history-title">
+        <div class="row-between">
+          <h2 id="history-title">Historial en Neon PostgreSQL</h2>
+          <button id="refresh-history-btn" type="button">Actualizar</button>
+        </div>
+        <ul id="history-list" class="history-list"></ul>
+        <p id="history-empty" class="empty-state">Aún no hay auditorías guardadas.</p>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="detail-title">
+      <div class="row-between">
+        <div>
+          <h2 id="detail-title">Detalle de Auditoría</h2>
+          <p id="detail-subtitle" class="subtitle">Selecciona una auditoría del historial o lanza una nueva.</p>
+        </div>
+        <button id="cancel-btn" class="danger" type="button" hidden>Cancelar Auditoría</button>
+      </div>
+
+      <div id="detail-body" hidden>
+        <div class="field" style="margin-top: 1rem;">
+          <div class="row-between">
+            <span id="progress-label" class="subtitle">Progreso: 0%</span>
+            <span id="status-badge" class="badge">PENDING</span>
+          </div>
+          <progress id="scan-progress" value="0" max="100"></progress>
+          <span id="current-endpoint" class="subtitle"></span>
+        </div>
+
+        <div class="meta-grid">
+          <div class="stat-box">
+            <div class="stat-label">Endpoints</div>
+            <div id="stat-endpoints" class="stat-value">0 / 0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Probes Enviados</div>
+            <div id="stat-probes" class="stat-value">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">DBMS / WAF</div>
+            <div id="stat-infra" class="stat-value">N/D</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Hallazgos</div>
+            <div id="stat-findings" class="stat-value">0</div>
+          </div>
+        </div>
+
+        <p id="scan-error" class="error-banner" hidden></p>
+
+        <h3>Hallazgos Detectados</h3>
+        <div id="findings-container" class="findings-grid"></div>
+        <p id="findings-empty" class="empty-state">Sin hallazgos confirmados aún.</p>
+
+        <details id="trace-details" style="margin-top: 1rem;" hidden>
+          <summary>Ver traza de razonamiento ReAct (JSON)</summary>
+          <pre id="trace-pre" role="region" aria-label="Traza ReAct" tabindex="0"></pre>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const elements = {
+      dotDb: document.getElementById('dot-db'),
+      labelDb: document.getElementById('label-db'),
+      dotEngine: document.getElementById('dot-engine'),
+      labelEngine: document.getElementById('label-engine'),
+      form: document.getElementById('scan-form'),
+      specFile: document.getElementById('spec-file'),
+      targetUrl: document.getElementById('target-url'),
+      optHeuristic: document.getElementById('opt-heuristic'),
+      optTimeBased: document.getElementById('opt-timebased'),
+      optPlaywright: document.getElementById('opt-playwright'),
+      submitBtn: document.getElementById('submit-btn'),
+      formError: document.getElementById('form-error'),
+      historyList: document.getElementById('history-list'),
+      historyEmpty: document.getElementById('history-empty'),
+      refreshHistoryBtn: document.getElementById('refresh-history-btn'),
+      detailTitle: document.getElementById('detail-title'),
+      detailSubtitle: document.getElementById('detail-subtitle'),
+      detailBody: document.getElementById('detail-body'),
+      cancelBtn: document.getElementById('cancel-btn'),
+      progressLabel: document.getElementById('progress-label'),
+      statusBadge: document.getElementById('status-badge'),
+      scanProgress: document.getElementById('scan-progress'),
+      currentEndpoint: document.getElementById('current-endpoint'),
+      statEndpoints: document.getElementById('stat-endpoints'),
+      statProbes: document.getElementById('stat-probes'),
+      statInfra: document.getElementById('stat-infra'),
+      statFindings: document.getElementById('stat-findings'),
+      scanError: document.getElementById('scan-error'),
+      findingsContainer: document.getElementById('findings-container'),
+      findingsEmpty: document.getElementById('findings-empty'),
+      traceDetails: document.getElementById('trace-details'),
+      tracePre: document.getElementById('trace-pre'),
+    };
+
+    let activeScanId = null;
+    let pollTimer = null;
+
+    function showError(node, message) {
+      if (!message) {
+        node.hidden = true;
+        node.textContent = '';
+        return;
+      }
+      node.textContent = message;
+      node.hidden = false;
+    }
+
+    async function refreshHealth() {
+      try {
+        const res = await fetch('/api/health');
+        const data = await res.json();
+        const dbUp = data.database === 'up';
+        elements.dotDb.className = `dot ${dbUp ? 'ok' : 'down'}`;
+        elements.labelDb.textContent = dbUp ? 'Neon DB: conectado' : 'Neon DB: desconectado';
+
+        const engUp = data.engine && data.engine.status === 'ok';
+        elements.dotEngine.className = `dot ${engUp ? 'ok' : 'down'}`;
+        elements.labelEngine.textContent = engUp ? 'Motor Python: activo (:8000)' : 'Motor Python: apagado';
+      } catch {
+        elements.dotDb.className = 'dot down';
+        elements.labelDb.textContent = 'Gateway sin respuesta';
+      }
+    }
+
+    async function loadHistory() {
+      try {
+        const res = await fetch('/api/scans');
+        const scans = await res.json();
+        elements.historyList.replaceChildren();
+        elements.historyEmpty.hidden = scans.length > 0;
+
+        for (const scan of scans) {
+          const li = document.createElement('li');
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'history-item';
+          if (scan.id === activeScanId) {
+            btn.setAttribute('aria-current', 'true');
+          }
+
+          const top = document.createElement('div');
+          top.className = 'row-between';
+
+          const title = document.createElement('strong');
+          title.textContent = scan.apiTitle || scan.id;
+
+          const badge = document.createElement('span');
+          badge.className = 'badge';
+          badge.textContent = scan.status;
+          top.append(title, badge);
+
+          const meta = document.createElement('span');
+          meta.className = 'subtitle';
+          const findingsCount = scan._count?.findings ?? 0;
+          meta.textContent = `${scan.targetUrl || 'Sin target'} · ${findingsCount} hallazgos`;
+
+          btn.append(top, meta);
+          btn.addEventListener('click', () => selectScan(scan.id));
+          li.append(btn);
+          elements.historyList.append(li);
+        }
+      } catch {
+        showError(elements.formError, 'No se pudo cargar el historial desde /api/scans.');
+      }
+    }
+
+    function renderFindingCard(finding) {
+      const card = document.createElement('article');
+      card.className = 'finding-card';
+      card.dataset.severity = finding.severity || 'MEDIUM';
+
+      const header = document.createElement('div');
+      header.className = 'row-between';
+
+      const title = document.createElement('strong');
+      title.textContent = finding.title;
+
+      const badges = document.createElement('div');
+      badges.style.display = 'flex';
+      badges.style.gap = '0.35rem';
+      badges.style.flexWrap = 'wrap';
+
+      for (const label of [
+        finding.severity,
+        finding.cweId,
+        `CVSS ${finding.cvssScore}`,
+        `${finding.confidenceLevel} (${finding.confidenceScore}%)`,
+      ]) {
+        const b = document.createElement('span');
+        b.className = 'badge';
+        b.textContent = label;
+        badges.append(b);
+      }
+
+      header.append(title, badges);
+
+      const affected = document.createElement('p');
+      affected.className = 'subtitle';
+      affected.textContent = `${finding.method} ${finding.path} · Parámetro: ${finding.parameterName} (${finding.location}) · Técnica: ${finding.technique}`;
+
+      const payloadLine = document.createElement('p');
+      payloadLine.style.margin = '0';
+      payloadLine.style.fontSize = '0.88rem';
+      const payloadLabel = document.createElement('strong');
+      payloadLabel.textContent = 'Payload: ';
+      const payloadCode = document.createElement('code');
+      payloadCode.textContent = finding.payload;
+      payloadLine.append(payloadLabel, payloadCode);
+
+      const curlPre = document.createElement('pre');
+      curlPre.setAttribute('role', 'region');
+      curlPre.setAttribute('tabindex', '0');
+      curlPre.setAttribute('aria-label', 'Comando curl reproducible');
+      const curlCode = document.createElement('code');
+      curlCode.textContent = finding.reproductionCurl;
+      curlPre.append(curlCode);
+
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.textContent = 'Copiar cURL';
+      copyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(finding.reproductionCurl);
+          copyBtn.textContent = 'Copiado';
+          setTimeout(() => { copyBtn.textContent = 'Copiar cURL'; }, 1500);
+        } catch {
+          copyBtn.textContent = 'Error al copiar';
+        }
+      });
+
+      const remediation = document.createElement('p');
+      remediation.className = 'subtitle';
+      remediation.textContent = `Remediación: ${finding.remediation}`;
+
+      card.append(header, affected, payloadLine, curlPre, copyBtn, remediation);
+      return card;
+    }
+
+    function renderScanDetail(scan) {
+      elements.detailBody.hidden = false;
+      elements.detailTitle.textContent = scan.apiTitle || 'Auditoría';
+      elements.detailSubtitle.textContent = `ID DB: ${scan.id} · Motor: ${scan.engineScanId} · Target: ${scan.targetUrl || 'N/D'}`;
+
+      const isActive = scan.status === 'PENDING' || scan.status === 'RUNNING';
+      elements.cancelBtn.hidden = !isActive;
+
+      elements.progressLabel.textContent = `Progreso: ${scan.progressPercentage ?? 0}%`;
+      elements.statusBadge.textContent = scan.status;
+      elements.scanProgress.value = scan.progressPercentage ?? 0;
+      elements.currentEndpoint.textContent = scan.currentEndpoint
+        ? `Analizando: ${scan.currentEndpoint}`
+        : isActive ? 'Inicializando...' : 'Finalizado';
+
+      elements.statEndpoints.textContent = `${scan.endpointsCompleted ?? 0} / ${scan.endpointsTotal ?? 0}`;
+      elements.statProbes.textContent = String(scan.totalProbesSent ?? 0);
+      const infraParts = [scan.detectedDbms, scan.wafDetected ? `WAF: ${scan.wafVendor || 'Sí'}` : null].filter(Boolean);
+      elements.statInfra.textContent = infraParts.length ? infraParts.join(' · ') : 'N/D';
+
+      const findings = Array.isArray(scan.findings) ? scan.findings : [];
+      elements.statFindings.textContent = String(findings.length);
+      showError(elements.scanError, scan.error || '');
+
+      elements.findingsContainer.replaceChildren(...findings.map(renderFindingCard));
+      elements.findingsEmpty.hidden = findings.length > 0;
+
+      if (Array.isArray(scan.reasoningTrace) && scan.reasoningTrace.length > 0) {
+        elements.traceDetails.hidden = false;
+        elements.tracePre.textContent = JSON.stringify(scan.reasoningTrace, null, 2);
+      } else {
+        elements.traceDetails.hidden = true;
+      }
+    }
+
+    function stopPolling() {
+      if (pollTimer) {
+        clearTimeout(pollTimer);
+        pollTimer = null;
+      }
+    }
+
+    async function selectScan(scanId) {
+      stopPolling();
+      activeScanId = scanId;
+      await fetchAndPollScan();
+      await loadHistory();
+    }
+
+    async function fetchAndPollScan() {
+      if (!activeScanId) return;
+      try {
+        const res = await fetch(`/api/scans/${encodeURIComponent(activeScanId)}`);
+        if (!res.ok) return;
+        const scan = await res.json();
+        renderScanDetail(scan);
+
+        if (scan.status === 'PENDING' || scan.status === 'RUNNING') {
+          pollTimer = setTimeout(fetchAndPollScan, 1500);
+        } else {
+          await loadHistory();
+        }
+      } catch {
+        showError(elements.scanError, 'Error consultando el estado en vivo de la auditoría.');
+      }
+    }
+
+    elements.form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      showError(elements.formError, '');
+
+      const file = elements.specFile.files[0];
+      if (!file) {
+        showError(elements.formError, 'Selecciona un archivo OpenAPI o Markdown.');
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('file', file);
+      if (elements.targetUrl.value.trim()) {
+        formData.append('targetUrl', elements.targetUrl.value.trim());
+      }
+      formData.append('useHeuristic', String(elements.optHeuristic.checked));
+      formData.append('enableTimeBased', String(elements.optTimeBased.checked));
+      formData.append('usePlaywright', String(elements.optPlaywright.checked));
+
+      elements.submitBtn.disabled = true;
+      elements.submitBtn.textContent = 'Enviando a sec-agent-engine...';
+
+      try {
+        const res = await fetch('/api/scans/upload', {
+          method: 'POST',
+          body: formData,
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.message || 'Error iniciando auditoría');
+        }
+        await selectScan(data.id);
+      } catch (err) {
+        showError(elements.formError, err instanceof Error ? err.message : 'Fallo enviando archivo.');
+      } finally {
+        elements.submitBtn.disabled = false;
+        elements.submitBtn.textContent = 'Lanzar Auditoría y Guardar en Neon';
+      }
+    });
+
+    elements.cancelBtn.addEventListener('click', async () => {
+      if (!activeScanId) return;
+      elements.cancelBtn.disabled = true;
+      try {
+        const res = await fetch(`/api/scans/${encodeURIComponent(activeScanId)}/cancel`, {
+          method: 'POST',
+        });
+        if (res.ok) {
+          const scan = await res.json();
+          renderScanDetail(scan);
+          await loadHistory();
+        }
+      } finally {
+        elements.cancelBtn.disabled = false;
+      }
+    });
+
+    elements.refreshHistoryBtn.addEventListener('click', loadHistory);
+
+    refreshHealth();
+    loadHistory();
+    setInterval(refreshHealth, 15000);
+  </script>
+</body>
+</html>
