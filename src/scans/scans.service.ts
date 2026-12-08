@@ -23,8 +23,11 @@ export class ScansService {
       throw new BadRequestException('Debes adjuntar un archivo OpenAPI (.yaml/.json) o Markdown (.md).');
     }
 
+    const projectTarget = await this.resolveProjectTargetUrl(dto.projectId);
+    const effectiveTargetUrl = dto.targetUrl?.trim() || projectTarget || undefined;
+
     const engineRes = await this.engineClient.uploadScan(file.buffer, file.originalname, {
-      targetUrl: dto.targetUrl,
+      targetUrl: effectiveTargetUrl,
       useHeuristic: dto.useHeuristic,
       enableTimeBased: dto.enableTimeBased,
       usePlaywright: dto.usePlaywright,
@@ -35,9 +38,10 @@ export class ScansService {
 
     const created = await this.prisma.scan.create({
       data: {
+        projectId: dto.projectId ?? null,
         engineScanId: engineRes.scan_id,
         apiTitle: file.originalname,
-        targetUrl: dto.targetUrl?.trim() || null,
+        targetUrl: effectiveTargetUrl ?? null,
         sourceFormat: isMd ? 'markdown' : 'openapi',
         status: initialStatus?.status ?? engineRes.status,
         progressPercentage: initialStatus?.progress_percentage ?? 0,
@@ -52,10 +56,13 @@ export class ScansService {
   }
 
   async createFromJson(dto: CreateScanJsonDto): Promise<ScanResponseDto> {
+    const projectTarget = await this.resolveProjectTargetUrl(dto.projectId);
+    const effectiveTargetUrl = dto.targetUrl?.trim() || projectTarget || undefined;
+
     const engineRes = await this.engineClient.startJsonScan({
       spec_content: dto.specContent,
       source_format: dto.sourceFormat,
-      target_url: dto.targetUrl,
+      target_url: effectiveTargetUrl,
       use_heuristic: dto.useHeuristic,
       enable_time_based: dto.enableTimeBased,
       use_playwright: dto.usePlaywright,
@@ -65,9 +72,10 @@ export class ScansService {
 
     const created = await this.prisma.scan.create({
       data: {
+        projectId: dto.projectId ?? null,
         engineScanId: engineRes.scan_id,
         apiTitle: `Contrato ${dto.sourceFormat.toUpperCase()}`,
-        targetUrl: dto.targetUrl?.trim() || null,
+        targetUrl: effectiveTargetUrl ?? null,
         sourceFormat: dto.sourceFormat,
         status: initialStatus?.status ?? engineRes.status,
         progressPercentage: initialStatus?.progress_percentage ?? 0,
@@ -82,8 +90,14 @@ export class ScansService {
   }
 
   async findAll(query: ListScansQueryDto = {}): Promise<ScanListItemDto[]> {
+    const hasFilter = Boolean(query.status || query.projectId);
     const scans = await this.prisma.scan.findMany({
-      where: query.status ? { status: query.status } : undefined,
+      where: hasFilter
+        ? {
+            ...(query.status ? { status: query.status } : {}),
+            ...(query.projectId ? { projectId: query.projectId } : {}),
+          }
+        : undefined,
       take: query.limit ?? 50,
       orderBy: { createdAt: 'desc' },
       include: {
@@ -91,6 +105,15 @@ export class ScansService {
       },
     });
     return scans.map((scan) => ScanListItemDto.fromEntity(scan));
+  }
+
+  private async resolveProjectTargetUrl(projectId?: string): Promise<string | null> {
+    if (!projectId) return null;
+    const project = await this.prisma.project.findUnique({ where: { id: projectId } });
+    if (!project) {
+      throw new NotFoundException(`No se encontró el proyecto '${projectId}'.`);
+    }
+    return project.targetUrl;
   }
 
   async findOneAndSync(id: string): Promise<ScanResponseDto> {

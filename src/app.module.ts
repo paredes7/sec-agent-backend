@@ -6,6 +6,7 @@ import { EngineClientModule } from './engine-client/engine-client.module';
 import { FindingsModule } from './findings/findings.module';
 import { HealthModule } from './health/health.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { ProjectsModule } from './projects/projects.module';
 import { ScansModule } from './scans/scans.module';
 
 @Module({
@@ -17,6 +18,7 @@ import { ScansModule } from './scans/scans.module';
     }),
     PrismaModule,
     EngineClientModule,
+    ProjectsModule,
     ScansModule,
     FindingsModule,
     HealthModule,

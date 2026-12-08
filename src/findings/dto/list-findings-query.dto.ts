@@ -8,6 +8,14 @@ export type FindingSeverity = (typeof FINDING_SEVERITIES)[number];
 export class ListFindingsQueryDto {
   @ApiPropertyOptional({
     format: 'uuid',
+    description: 'Filtrar hallazgos por proyecto.',
+  })
+  @IsOptional()
+  @IsUUID('4', { message: 'projectId debe ser un UUID v4 válido.' })
+  projectId?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
     description: 'Filtrar hallazgos pertenecientes a una auditoría específica.',
   })
   @IsOptional()

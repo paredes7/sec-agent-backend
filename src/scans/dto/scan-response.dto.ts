@@ -109,6 +109,9 @@ export class ScanResponseDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;
 
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  projectId!: string | null;
+
   @ApiProperty({ example: '09f3c14427c149d4a335d0f3ecec5793' })
   engineScanId!: string;
 
@@ -166,6 +169,7 @@ export class ScanResponseDto {
   static fromEntity(entity: Scan & { findings?: Finding[] }): ScanResponseDto {
     const dto = new ScanResponseDto();
     dto.id = entity.id;
+    dto.projectId = entity.projectId ?? null;
     dto.engineScanId = entity.engineScanId;
     dto.apiTitle = entity.apiTitle;
     dto.targetUrl = entity.targetUrl;
@@ -191,6 +195,9 @@ export class ScanResponseDto {
 export class ScanListItemDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;
+
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  projectId!: string | null;
 
   @ApiProperty()
   engineScanId!: string;
@@ -231,6 +238,7 @@ export class ScanListItemDto {
   static fromEntity(entity: Scan & { _count: { findings: number } }): ScanListItemDto {
     const dto = new ScanListItemDto();
     dto.id = entity.id;
+    dto.projectId = entity.projectId ?? null;
     dto.engineScanId = entity.engineScanId;
     dto.apiTitle = entity.apiTitle;
     dto.targetUrl = entity.targetUrl;

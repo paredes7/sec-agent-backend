@@ -1,9 +1,15 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsOptional, IsUrl } from 'class-validator';
+import { IsBoolean, IsOptional, IsUrl, IsUUID } from 'class-validator';
 import { toBoolean } from './create-scan-json.dto';
 
 export class UploadScanDto {
+  @ApiPropertyOptional({ format: 'uuid', description: 'UUID del proyecto al que pertenece esta auditoría.' })
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' && value.trim() === '' ? undefined : value))
+  @IsUUID('4', { message: 'projectId debe ser un UUID v4 válido.' })
+  projectId?: string;
+
   @ApiPropertyOptional({
     description: 'URL objetivo opcional (anula Base URL declarada en el archivo).',
     example: 'https://demo.testfire.net',

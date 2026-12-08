@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsIn, IsNotEmpty, IsOptional, IsString, IsUrl } from 'class-validator';
+import { IsBoolean, IsIn, IsNotEmpty, IsOptional, IsString, IsUrl, IsUUID } from 'class-validator';
 
 export function toBoolean({ value }: { value: unknown }): boolean {
   if (typeof value === 'boolean') return value;
@@ -20,6 +20,11 @@ export class CreateScanJsonDto {
   @ApiProperty({ enum: ['openapi', 'markdown'], default: 'openapi' })
   @IsIn(['openapi', 'markdown'])
   sourceFormat: 'openapi' | 'markdown' = 'openapi';
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'UUID del proyecto al que pertenece esta auditoría.' })
+  @IsOptional()
+  @IsUUID('4', { message: 'projectId debe ser un UUID v4 válido.' })
+  projectId?: string;
 
   @ApiPropertyOptional({
     description: 'URL objetivo (opcional si el contrato ya declara servers o Base URL).',

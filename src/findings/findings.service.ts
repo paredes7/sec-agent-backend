@@ -9,6 +9,7 @@ export class FindingsService {
   async findAll(query: ListFindingsQueryDto = {}): Promise<FindingResponseDto[]> {
     const findings = await this.prisma.finding.findMany({
       where: {
+        ...(query.projectId ? { scan: { projectId: query.projectId } } : {}),
         ...(query.scanId ? { scanId: query.scanId } : {}),
         ...(query.severity ? { severity: query.severity } : {}),
         ...(query.cweId ? { cweId: query.cweId } : {}),

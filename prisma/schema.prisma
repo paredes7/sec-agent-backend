@@ -6,8 +6,22 @@ datasource db {
   provider = "postgresql"
 }
 
+model Project {
+  id          String   @id @default(uuid())
+  name        String
+  key         String   @unique
+  description String?
+  targetUrl   String?  @map("target_url")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  scans       Scan[]
+
+  @@map("projects")
+}
+
 model Scan {
   id                 String    @id @default(uuid())
+  projectId          String?   @map("project_id")
   engineScanId       String    @unique @map("engine_scan_id")
   apiTitle           String    @default("Untitled API") @map("api_title")
   targetUrl          String?   @map("target_url")
@@ -25,8 +39,10 @@ model Scan {
   error              String?
   createdAt          DateTime  @default(now()) @map("created_at")
   updatedAt          DateTime  @updatedAt @map("updated_at")
+  project            Project?  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   findings           Finding[]
 
+  @@index([projectId])
   @@map("scans")
 }
 
